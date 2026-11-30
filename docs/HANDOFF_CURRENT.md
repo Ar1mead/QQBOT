@@ -2696,3 +2696,38 @@ After reading, verify live branch HEAD, PR #1 and latest Actions jobs. Never tru
 - 没有改 workflow path filters，也没有触发 hosted Actions。新文件未纳入现有 workflow 的触发路径，因此新测试不能标记为 CI 通过。
 - 下一步：先审查 SCM 绑定和失败路径，在完整 checkout + Python 3.12 执行已提交测试；随后在 runner/billing 允许时再增加 Windows workflow，最终在 Windows 11 用专用虚拟服务账户验证安装、启动、停止、重启、service SID ACL 和 profile/DPAPI 行为。
 
+
+
+## 2026-12-01 handoff — accepted memory-retrieval direction
+
+### Owner decision
+
+The project owner approved a long-term memory-retrieval direction after reviewing the limitations observed in SurfCore's large-store/small-card and keyword-retrieval behavior. Future CSD work must follow the accepted target architecture in `docs/design/memory-retrieval-contract.md` §6.
+
+### Required direction for future implementation
+
+- Build **hybrid retrieval**, not vector-only search: combine lexical/exact, semantic/vector, entity/relationship association, temporal, and structured metadata/privacy filtering.
+- Keep immutable CSD event history and accepted cognitive decisions authoritative. Vector embeddings, search indexes, relationship indexes, summaries and caches are derived/rebuildable projections only.
+- Use candidate generation → fusion/deduplication → reranking/diversity → provenance-preserving context assembly. Rank by relevance, importance/salience, evidence reliability/epistemic status, temporal relevance, revision/conflict state and privacy scope; do not let recency automatically erase important older experiences.
+- Avoid a system-wide fixed memory count. Apply explicit model-token budgets and adaptive retrieval; allow bounded iterative expansion/source tracing when the first retrieval pass is insufficient.
+- Preserve source-event and accepted-decision traceability; never treat semantic similarity as proof or invent autobiographical facts. Retrieval remains read-only.
+- Define and run a versioned Chinese/English evaluation set. Gate completion on Recall@K, MRR/NDCG, false-positive rate, provenance/epistemic preservation, contradiction/supersession behavior, token-budget handling, read-only invariants and index rebuild reproducibility.
+- Keep embedding and vector-store providers replaceable. No vendor/database choice has been made; do not add a vector database merely to satisfy the word "vector".
+
+### Current implementation truth — not yet at target
+
+- `get_memories()`: substring search plus structured filters; no vector semantics.
+- `build_prior_memory_context()`: lexical-overlap ranking; defaults to 8 items, 1,200 characters/item, 8,000 total characters.
+- That selector currently feeds grounded memory-proposal generation only. It is not yet connected as general memory recall for ordinary chat.
+- The local top-8 limit is not a 8-record storage cap and must not be generalized into the future recall policy.
+- Semantic/vector, relationship and general temporal retrieval, adaptive token-budget assembly, and ordinary-chat integration remain unimplemented. This documentation update does not claim any implementation or test pass.
+
+### Next memory-retrieval work when scheduled
+
+1. Turn §6 into explicit query classes, privacy rules, context-budget rules and a versioned evaluation corpus.
+2. Establish a baseline using the current lexical selector and representative failure cases.
+3. Design provider-neutral index/retrieval interfaces and versioned, rebuildable derived indexes.
+4. Implement and evaluate hybrid candidate retrieval, reranking and provenance-grounded context assembly in small testable slices.
+5. Integrate general recall into ordinary model request paths only after the retrieval/read-only/privacy gates pass.
+
+This memory-retrieval roadmap is a standing architectural requirement for future windows unless the owner explicitly revises it.
