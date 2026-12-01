@@ -105,16 +105,33 @@ Tests must exercise the actual shared CSD/Host path, not just mock two independe
 
 Do not build two separate memory systems and add eventual synchronization as a substitute for this architecture. Do not select or replace a connector solely because it advertises a built-in memory feature.
 
-## 10. Current implementation truth at acceptance
+## 10. Current implementation truth and source-audit baseline — 2026-12-02
 
-This document records an accepted target architecture, **not a claim that the target already exists**.
+This document records an accepted target architecture, **not a claim that the target already exists**. The following findings come from a static source audit at the branch checkpoint immediately before the audit documentation update. They are not runtime or integration-test results.
 
-At the time of acceptance:
-- The repository has an established CSD event/decision architecture and a separately accepted hybrid memory-retrieval direction, but general ordinary-chat recall is not yet fully integrated.
-- The current memory retrieval implementation is still lexical-only; semantic/vector and general cross-channel retrieval are not implemented.
-- The QQ SurfCore journal directory is a reference implementation, not proof of a production SurfCore integration or a production QQ-to-CSD path.
-- A production Bilibili connector and a bidirectional QQ/Bilibili CSD integration have not been established by this documentation change.
-- No cross-channel acceptance test is claimed as implemented or passed.
+### Existing foundations
+
+- `core/csd/cognitive.py` accepts immutable `experience.observation_recorded.v2` events. The envelope preserves adapter ID/version, platform, optional opaque account reference, external object reference, context/actor provenance, observed/received timestamps, extraction method, content digest, coverage, and an explicit untrusted flag.
+- `adapters/contracts/observation.py` defines a platform-neutral `ObservationEvidence`; `adapters/csd_mapping.py` maps it to a deterministic CSD v2 observation event. External evidence remains untrusted and is not automatically accepted as a durable memory.
+- `adapters/platforms/surfcore/mapping.py` has a pure, exact-key DTO mapper for read-only QQ and Bilibili text observations. It can map validated Bilibili DTOs into the same CSD observation-event shape as QQ. This is a mapping capability, not a live platform connector.
+- `adapters/registry.py` provides an explicit allowlisted observation-adapter registry and checks registered adapter identity, requested modality, and the untrusted-evidence invariant.
+- `core/csd/prior_memory_context.py` builds a bounded lexical-overlap prior-memory context from accepted memories. The provider path validates this context and marks historical text untrusted.
+
+### Confirmed gaps and limits
+
+- **No stable CSD-owned agent identity lineage is exposed by the audited observation/retrieval interfaces.** Platform account references and adapter IDs are source provenance, not the agent's identity.
+- **No first-class memory privacy/scope authorization model is present in the audited observation path.** `ObservationRequest` carries request ID, target, modalities, and opaque input bytes, but no explicit principal, purpose, channel/account scope, or consent context. Although `Capability` can declare `required_scopes`, the inspected `ObservationAdapterRegistry.observe()` path does not evaluate them. This is a confirmed gap in that path, not proof that no other layer can ever enforce policy.
+- CSD observation v2 preserves account/context provenance but has no first-class authorization decision or privacy-scope field. Provenance alone is not access control.
+- `CognitiveMemoryStore.get_memories()` supports case-insensitive substring search and structured filters; it does not perform semantic/vector, relationship, or general temporal retrieval and has no channel/account/purpose authorization parameter.
+- `build_prior_memory_context()` uses lexical token overlap, with local defaults of 8 items, 1,200 characters per item, and 8,000 total characters. The OpenAI-compatible grounded-memory proposal path accepts at most 8 prior-context items. This path is not a general recall layer for every ordinary chat turn.
+- `adapters/platforms/bilibili/manifest.py` only declares BV target validation; `target.py` parses canonical BV IDs. Its manifest explicitly states that it does not fetch or access Bilibili data and has no cookies, account access, downloads, or external actions.
+- The SurfCore DTO mapper recognizes Bilibili metadata/subtitle/comment/danmaku records, but the repository does not thereby contain a live Bilibili client or prove that such records are being fetched. The QQ journal under `integrations/surfcore-qq-journal/` is a reference observation journal, not proof of a production QQ-to-CSD data path.
+- The inspected adapter registry and platform manifests are observation-only. No cross-channel autonomous action path is established.
+- No bidirectional QQ-to-Bilibili/Bilibili-to-QQ retrieval integration test or privacy-isolation acceptance test is present in the inspected test paths. Existing Bilibili tests validate target parsing and DTO mapping only; they do not prove shared-memory retrieval.
 - SurfCore is not an authoritative cognitive dependency. It remains, at most, one replaceable connector option; no local plugin installation or configuration is changed by this contract.
+
+### Required next design work
+
+Before production cross-platform integration, define and test: (1) stable CSD agent identity lineage; (2) explicit memory scope/principal/purpose/consent representation and enforcement at both ingestion and retrieval; (3) narrow Host/CSD interfaces that prevent connectors from direct cognitive mutation; and (4) a shared retrieval API used by ordinary chat and every authorized platform channel. Do not treat `account_ref`, `context_ref`, adapter identity, or connector-local state as substitutes for those controls.
 
 Any future implementation-status statement must be checked against current source and executed test evidence, not inferred from this design document.
