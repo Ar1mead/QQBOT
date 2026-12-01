@@ -57,7 +57,7 @@ The following records the previous audit snapshot at HEAD `90efa8e71e33c58070604
 # Project Progress Ledger
 
 > Repository: `Ar1mead/QQBOT`  
-> Last updated: 2026-11-29 (UTC+08:00)  
+> Last updated: 2026-12-02 (UTC+08:00)  
 > Active development branch: `feature/csd-cognitive-memory-slice`  
 > Latest code/test checkpoint: `c0020c54d3a57b3c332be67d51dec1047e90d217` (SCM callback serialization hardening + 16 focused tests; tests not yet executed; source commits `833d1727720ff9219cf284231afa380f667cd48e`, `989cf3eed7b4811eda78b84fd9df579afac94655`)  
 > Latest verified full CI baseline: Run #828 / `3b30c13f63673764c627a56741ddbe41fa0b2042` (Ubuntu and Windows full matrix passed, 663 tests discovered per OS). This predates the SCM Host shell; it does not verify current HEAD `90efa8e71e33c5807060450cdd9e52163c49fd04`.  
@@ -3283,3 +3283,17 @@ After the focused tests are run, add the new Host package and tests to the CI pa
 - Required evaluation gates include Chinese/English paraphrase and synonym coverage, exact-detail retrieval, temporal and relationship queries, Recall@K, MRR/NDCG, false-positive injection, provenance/epistemic preservation, conflict/supersession, token-budget behavior, read-only invariants, and deterministic index rebuild.
 - **Current-state honesty:** implementation remains lexical-only. `get_memories()` uses substring/structured filters; `build_prior_memory_context()` uses lexical overlap with defaults of 8 items / 1,200 chars per item / 8,000 chars total. This selector is currently wired to grounded memory-proposal generation, not every ordinary chat request. The 8-item context limit is not a storage cap or the future system-wide retrieval policy. No vector/semantic/relationship retrieval has been implemented or tested by this documentation change.
 - No source code or tests changed; no test or Actions run was initiated. This is an architecture/roadmap decision only.
+
+
+## Accepted cross-platform identity and memory continuity contract — 2026-12-02
+
+- Live PR #1 was checked before this work at head `a11be94bae4af9c7814c424a0c1d420c28938781`; state was Open, Draft, Unmerged, base `main`, head branch `feature/csd-cognitive-memory-slice`. This is the starting head, not the post-documentation head. The final live head must always be fetched rather than inferred from this ledger.
+- Added `docs/design/cross-platform-identity-and-memory-continuity-contract.md` (commit `a6765712e8cc7b40a64bcb0e1f38fc0aaf20eaac`) as an accepted architectural requirement.
+- Core rule: one CSD-owned agent identity and authoritative cognitive history across QQ, Bilibili, browser, desktop, and future channels. Connectors are replaceable adapters, not separate agents and not owners of canonical memory/personality/preferences/goals.
+- Cross-channel retrieval is required in both directions when authorized, but shared identity does **not** mean unrestricted access: user/account/channel/conversation/purpose/privacy scopes must be enforced at retrieval and action time. Platform content remains untrusted and cannot grant permissions or directly revise accepted cognition.
+- Durable observations, interpretations, actions, and accepted cognitive decisions must remain distinguishable and preserve provenance/epistemic status. Connector-local transport queues/caches may exist only as operational, non-authoritative state. Indexes and summaries remain derived/rebuildable.
+- Added mandatory acceptance gates for QQ-to-Bilibili and Bilibili-to-QQ recall, shared identity lineage, provenance, conflict/revision handling, privacy isolation, prompt-injection isolation, no side effects during replay/rebuild, connector replacement, index rebuild, and connector failure isolation.
+- Required implementation order: audit current paths; define identity lineage and memory-scope authorization; define versioned observation/action outcome events and narrow Host/CSD interfaces; integrate channels through replaceable connectors; prove bidirectional recall and isolation before autonomous browsing/posting.
+- **Implementation truth:** this is a design/acceptance contract only. It does not implement semantic/vector or general cross-channel retrieval, ordinary-chat recall integration, production QQ or Bilibili integration, or any cross-channel acceptance test. The QQ SurfCore journal remains a reference implementation; SurfCore is not an authoritative cognitive dependency. No plugin installation/configuration was changed.
+- No source code or tests changed; no test, Actions rerun, or workflow_dispatch was initiated as part of this architecture documentation work. Do not mark any new acceptance gate as passed.
+- PR #1 must remain Open / Draft / Unmerged with base `main`; no merge, close, Ready conversion, retarget, rebase, force-push, history rewrite, or sync-fork action was performed.
