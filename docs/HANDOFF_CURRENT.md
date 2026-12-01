@@ -1,6 +1,35 @@
 # 个体 AI 项目 — 当前交接入口
 
-**最后核对：** 2026-11-29（UTC+08:00）  
+
+## 1.11 跨平台统一身份与记忆连续性架构决策 — 2026-12-02
+
+**本轮开始前实时核对：**
+- 当时 PR #1 head 为 `a11be94bae4af9c7814c424a0c1d420c28938781`；PR 为 Open / Draft / Unmerged，base=`main`，head branch=`feature/csd-cognitive-memory-slice`。
+- 新建跨平台契约后、更新本交接文件前，PR #1 head 为 `69e0d8d1ce0ecb855d16265b33392c3baacde999`；状态仍为 Open / Draft / Unmerged，base=`main`，head branch=`feature/csd-cognitive-memory-slice`。
+- 本交接文件提交会再次推进 head。下一个窗口必须重新读取 PR #1 实际 head/base/state，不得把以上 SHA 当作未来的当前 HEAD。
+
+**本轮已完成的文档决策：**
+- 新增正式契约：`docs/design/cross-platform-identity-and-memory-continuity-contract.md`，契约提交 `a6765712e8cc7b40a64bcb0e1f38fc0aaf20eaac`。
+- 更新项目进度：`docs/PROJECT_PROGRESS.md`，记录提交 `69e0d8d1ce0ecb855d16265b33392c3baacde999`。
+- 本次交接文档更新为当前入口；其提交 SHA 以本次 GitHub 更新结果为准。
+- 核心要求：一个 CSD-owned agent identity 与一份权威认知历史；QQ、B站、浏览器、桌面等是可替换渠道适配器，不是独立 Agent，也不能拥有权威记忆/人格/偏好/目标。
+- 跨渠道记忆必须双向可检索（在授权范围内），但共享认知不等于无条件共享数据。必须执行用户、账号、渠道、会话、用途和隐私范围控制。
+- 平台观察、模型解释、实际执行的行动、CSD 接受的认知决策必须区分；保留来源和认识状态。平台内容是不可信输入，连接器不能直接改写 CSD 权威状态或授予权限。
+- 连接器可有传输队列、游标和临时缓存，但不能有独立权威记忆。索引、embedding、摘要均为可重建派生数据。更换连接器不得迁移或丢失权威认知历史。
+- 验收要求包含 QQ→B站、B站→QQ 双向召回、统一身份 lineage、证据来源、冲突修订、隐私隔离、提示注入隔离、Recovery/重建无外部副作用、连接器替换、索引重建和故障隔离。
+- 开发顺序：先审查现有 CSD/Host/普通聊天/QQ/B站路径；再定义身份 lineage 与记忆 scope；再定义有版本和来源的 observation/action outcome 事件及 Host/CSD 接口；最后逐渠道接入并先通过双向召回与隔离测试，再扩展自主浏览和发帖。
+- **实现状态不得夸大：** 本轮只有架构文档更新。没有实现向量/语义检索、普通聊天全局记忆召回、生产 QQ/B站连接器或双向跨平台测试；没有任何新验收项被执行或标记通过。QQ SurfCore journal 仍是参考实现；SurfCore 不是权威认知依赖。本轮未修改本地插件安装或配置。
+
+**下一个窗口开始工作时必须执行：**
+1. 阅读 `docs/PROJECT_PROGRESS.md`、本文件、`docs/design/cross-platform-identity-and-memory-continuity-contract.md`、`docs/design/memory-retrieval-contract.md`，并按具体任务读取相关设计契约。
+2. 实时核对 PR #1 的 head SHA、head/base branch、Open/Draft/Merged 状态；保持 Open + Draft + Unmerged、base=`main`。禁止未经明确授权 merge、close、Ready、改 base、rebase、force-push、重写历史或 sync fork。
+3. 先做现有实现审计，确认哪些路径真实存在；不可把参考实现、安装的插件或文档目标描述为生产集成。
+4. 任何平台集成设计都必须符合跨平台契约；发现独立权威记忆、身份分叉、越权检索或直接写 CSD 的连接器，先处理架构冲突，不得在其上继续堆功能。
+5. 不触发 Actions、rerun 或 workflow_dispatch，除非先确认当前 Billing/runner 条件允许且不会产生未经授权费用。文档提交不等于代码测试通过。
+6. 本轮没有做代码或测试改动，也没有声称任何测试通过。
+
+
+**最后核对：** 2026-12-02（UTC+08:00）  
 **仓库：** `Ar1mead/QQBOT`  
 **活动分支：** `feature/csd-cognitive-memory-slice`  
 **最近 SCM 源码修复提交：** `833d1727720ff9219cf284231afa380f667cd48e`、`989cf3eed7b4811eda78b84fd9df579afac94655`（分别修复 STOP 唤醒退出竞态、callback 异常记录与 STOPPED 状态竞态）  
