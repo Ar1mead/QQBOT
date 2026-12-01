@@ -1,6 +1,41 @@
 # 个体 AI 项目 — 当前交接入口
 
 
+## 1.12 跨平台契约源码审计基线 — 2026-12-02
+
+**实时状态（本交接文件提交前）：**
+- PR #1 head：`0eaffff4c03f951ee22b25e3fbc119c0bc9cbf19`；state=`open`，draft=`true`，merged=`false`，base=`main`，head branch=`feature/csd-cognitive-memory-slice`。
+- 本交接文件提交会再次推进分支 HEAD；下一个窗口必须重新读取 PR #1 实际 head SHA 与状态。
+
+**本轮文档提交：**
+- 跨平台统一身份/记忆连续性契约新增：`a6765712e8cc7b40a64bcb0e1f38fc0aaf20eaac`。
+- 契约补充实际源码审计结果：`6395482e05fa9efaf6458af0fc748a87825079b8`。
+- 项目进度记录架构决策：`69e0d8d1ce0ecb855d16265b33392c3baacde999`；记录源码审计：`0eaffff4c03f951ee22b25e3fbc119c0bc9cbf19`。
+- 本次交接文档更新的提交 SHA 以 GitHub 更新结果为准。
+
+**源码审计结论（静态审查，不是运行时验证）：**
+1. 已有基础：CSD Observation v2 能保留 adapter/platform/account/context/actor provenance、时间、内容摘要、coverage 和 untrusted 标记；平台无关 ObservationEvidence 可映射成同一 CSD observation event。
+2. B站：当前 `adapters/platforms/bilibili/manifest.py` 只声明 BV 目标校验；明确不访问平台数据。SurfCore mapper 可以解析规范化 B站文字 DTO 并映射为 untrusted CSD observation，但这不等于真实 B站客户端或真实数据接入。
+3. QQ：`integrations/surfcore-qq-journal/` 是参考 journal，不代表生产 SurfCore→CSD 数据链路。
+4. 身份缺口：审查的 CSD observation/retrieval 接口尚未暴露稳定的 CSD-owned agent identity lineage。平台 account_ref / adapter_id 是来源身份，不是 AI 个体身份。
+5. 权限缺口：ObservationRequest 目前只有 request ID、target、modalities、input bytes；没有 principal/purpose/channel/account/consent scope。Capability 可声明 required_scopes，但当前检查的 ObservationAdapterRegistry.observe() 没有评估它。CSD Observation v2 保存来源上下文，但没有 first-class memory scope/access decision。来源追踪不能替代授权控制。此结论限定于已审查路径，不扩大为全仓库不存在任何授权代码。
+6. 检索缺口：CognitiveMemoryStore.get_memories() 是 substring + structured filters；没有语义/向量、关系、通用时间检索，也没有渠道/账号/用途授权参数。prior context 仍是 lexical overlap，局部默认 8 条；只接入 grounded-memory provider path，不是所有普通聊天的统一召回层。
+7. 现有 B站测试只验证 BV 目标解析与规范化 DTO mapping；没有真实数据抓取、CSD ingestion、QQ↔B站双向记忆召回或隐私隔离验收测试。
+
+**接下来必须先完成的架构设计工作：**
+- 定义稳定的 CSD agent identity lineage（不能复用 platform account_ref 或 adapter_id）。
+- 定义 principal、purpose、consent、channel/account/conversation scope，并明确 ingestion 与 retrieval 两侧如何强制执行。
+- 定义窄的 Host/CSD 接口，连接器不能直接写权威认知状态。
+- 提供普通聊天和各平台共用的授权检索 API。
+- 然后增加 QQ→B站、B站→QQ 双向召回，以及跨渠道越权读取、提示注入、Recovery 无副作用等正反向测试。
+- 不要直接开始生产 B站接入或自主发帖；先把身份和权限缺口设计清楚。
+
+**验证边界：**
+- 本轮只有文档和静态源码审查，没有源码实现改动。
+- 本轮没有运行测试，没有触发 Actions / rerun / workflow_dispatch；不能将新验收门槛标记为通过。
+- PR #1 必须继续 Open + Draft + Unmerged、base=`main`。禁止未经用户明确授权 merge、close、Ready、改 base、rebase、force-push、重写历史或 sync fork。
+
+
 ## 1.11 跨平台统一身份与记忆连续性架构决策 — 2026-12-02
 
 **本轮开始前实时核对：**
